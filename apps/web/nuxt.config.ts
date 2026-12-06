@@ -1,8 +1,14 @@
 import tailwindcss from '@tailwindcss/vite';
 import { SITE_URL_DEFAULT } from './shared/utils/seo';
 
+const isOffline =
+  process.env.OFFLINE_MODE === 'true' ||
+  process.env.OFFLINE_MODE === '1' ||
+  process.env.NUXT_PUBLIC_OFFLINE === 'true';
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-01',
+  telemetry: false,
   devtools: { enabled: false },
   css: ['~/assets/css/global.css'],
   components: [
@@ -69,16 +75,20 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/svg+xml', href: '/kitchcalc_logo.svg' },
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },
         { rel: 'apple-touch-icon', href: '/kitchcalc_logo.webp' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        {
-          rel: 'preconnect',
-          href: 'https://fonts.gstatic.com',
-          crossorigin: 'anonymous',
-        },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap',
-        },
+        ...(isOffline
+          ? []
+          : [
+              { rel: 'preconnect' as const, href: 'https://fonts.googleapis.com' },
+              {
+                rel: 'preconnect' as const,
+                href: 'https://fonts.gstatic.com',
+                crossorigin: 'anonymous' as const,
+              },
+              {
+                rel: 'stylesheet' as const,
+                href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap',
+              },
+            ]),
       ],
       meta: [
         // Fail-closed: cualquier ruta que no declare su propio `robots` queda

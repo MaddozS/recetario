@@ -28,8 +28,9 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-dotenv.config();
+// El `.env` raíz tiene prioridad para evitar desincronización con `packages/db/.env`.
 dotenv.config({ path: resolve(__dirname, '../../../.env') });
+dotenv.config();
 
 import { PrismaClient } from './generated-node/client';
 import { PrismaPg } from '@prisma/adapter-pg';

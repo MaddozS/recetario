@@ -16,14 +16,10 @@ import { recordSignInAudit } from './session-audit';
 export function createAuth(): any {
   const webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:4321';
 
-  const googleClientId = process.env.GOOGLE_CLIENT_ID;
-  if (!googleClientId) {
-    throw new Error('GOOGLE_CLIENT_ID environment variable is not set');
-  }
-  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!googleClientSecret) {
-    throw new Error('GOOGLE_CLIENT_SECRET environment variable is not set');
-  }
+  const offlineMode = process.env.OFFLINE_MODE === 'true' || process.env.OFFLINE_MODE === '1';
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const googleEnabled = !offlineMode && Boolean(googleClientId && googleClientSecret);
 
   return betterAuth({
     baseURL: webOrigin,
@@ -52,17 +48,21 @@ export function createAuth(): any {
       expiresIn: 86400,
     },
     rateLimit: { enabled: process.env.NODE_ENV === 'production' },
-    socialProviders: {
-      google: {
-        clientId: googleClientId,
-        clientSecret: googleClientSecret,
-        disableSignUp: false,
-        mapProfileToUser: (profile) => ({
-          firstName: profile.given_name,
-          lastName: profile.family_name,
-        }),
-      },
-    },
+    ...(googleEnabled
+      ? {
+          socialProviders: {
+            google: {
+              clientId: googleClientId!,
+              clientSecret: googleClientSecret!,
+              disableSignUp: false,
+              mapProfileToUser: (profile) => ({
+                firstName: profile.given_name,
+                lastName: profile.family_name,
+              }),
+            },
+          },
+        }
+      : {}),
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-up/email') {

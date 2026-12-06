@@ -6,8 +6,21 @@ export type EmailPayload = {
 
 export type SendEmailFn = (payload: EmailPayload) => Promise<void>;
 
+function extractActionUrl(html: string): string | null {
+  const match = html.match(/href="(https?:\/\/[^"]*(?:verify-email|reset-password)[^"]*)"/i);
+  return match?.[1] ?? null;
+}
+
+function isOfflineEmailMode(): boolean {
+  if (process.env.OFFLINE_MODE === 'true' || process.env.OFFLINE_MODE === '1') {
+    return true;
+  }
+  const key = process.env.RESEND_API_KEY?.trim();
+  return !key || key.includes('tu_resend_api_key');
+}
+
 export async function sendEmail(payload: EmailPayload): Promise<void> {
-  const useResend = process.env.RESEND_API_KEY;
+  const useResend = !isOfflineEmailMode();
   let resendFailed = false;
 
   if (useResend) {
@@ -39,7 +52,12 @@ export async function sendEmail(payload: EmailPayload): Promise<void> {
   }
 
   if (!useResend || resendFailed) {
+    const actionUrl = extractActionUrl(payload.html);
     console.log('[EMAIL STUB] To:', payload.to, '| Subject:', payload.subject);
-    console.log('[EMAIL STUB] HTML:', payload.html.slice(0, 500));
+    if (actionUrl) {
+      console.log('[EMAIL STUB] Action URL:', actionUrl);
+    } else {
+      console.log('[EMAIL STUB] HTML:', payload.html.slice(0, 500));
+    }
   }
 }

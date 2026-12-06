@@ -63,4 +63,19 @@ describe('createAuth configuration', () => {
       userAgent: null,
     });
   });
+
+  it('allows creating auth without Google OAuth credentials', () => {
+    vi.stubEnv('GOOGLE_CLIENT_ID', '');
+    vi.stubEnv('GOOGLE_CLIENT_SECRET', '');
+
+    expect(() => createAuth()).not.toThrow();
+    expect(captured.options?.socialProviders).toBeUndefined();
+  });
+
+  it('disables Google OAuth when OFFLINE_MODE is enabled', () => {
+    vi.stubEnv('OFFLINE_MODE', 'true');
+
+    expect(() => createAuth()).not.toThrow();
+    expect(captured.options?.socialProviders).toBeUndefined();
+  });
 });

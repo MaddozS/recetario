@@ -28,6 +28,7 @@
     "studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
     "seed:plans": "tsx prisma/seed-plans.ts",
+    "seed:offline": "tsx prisma/seed-offline.ts",
     "seed:test-users": "tsx prisma/seed-test-users.ts",
     "crud:demo": "tsx src/crud-demo.ts",
     "test": "vitest run"
