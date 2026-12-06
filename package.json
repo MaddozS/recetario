@@ -5,19 +5,22 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.23.1"
+    "node": ">=22.21.0"
   },
-  "packageManager": "pnpm@11.1.2",
+  "packageManager": "pnpm@10.34.0",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "11.1.2"
+      "version": "10.34.0",
+      "onFail": "ignore"
     }
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node scripts/sync-cloudflare-dev-vars.mjs && turbo run dev",
     "dev:web": "turbo run dev --filter=@recetario/web",
-    "dev:api": "turbo run dev --filter=@recetario/api",
+    "dev:api": "node scripts/sync-cloudflare-dev-vars.mjs && turbo run dev --filter=@recetario/api",
+    "db:setup:local": "node scripts/setup-local-db.mjs",
+    "db:seed:offline": "pnpm --filter @recetario/db seed:offline",
     "build": "turbo run build",
     "preview": "turbo run preview --filter=@recetario/web",
     "deploy:web": "$npm_execpath --filter @recetario/web exec wrangler deploy",

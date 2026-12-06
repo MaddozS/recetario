@@ -17,3 +17,5 @@ minimumReleaseAgeExclude:
 
 overrides:
   '@cloudflare/vite-plugin': '1.46.0'
+
+verifyDepsBeforeRun: false
