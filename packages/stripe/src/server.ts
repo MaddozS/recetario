@@ -11,6 +11,12 @@ export {
   verifyWebhookSignature,
   stripe,
 } from './stripe-api';
+export {
+  isStripeOffline,
+  hasRealStripeSecret,
+  isStripeNetworkOrConfigError,
+  getOfflinePlans,
+} from './offline';
 export { isUpgrade, getPlanRank } from './subscription';
 export {
   reconcileSubscription,

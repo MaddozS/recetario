@@ -14,8 +14,10 @@ export const REQUIRED_ENV_KEYS = [
   'WEB_ORIGIN',
 ] as const;
 
+export const OPTIONAL_ENV_KEYS = ['OFFLINE_MODE', 'STRIPE_OFFLINE'] as const;
+
 export function syncEnvBindings(bindings: Record<string, unknown>): void {
-  for (const key of REQUIRED_ENV_KEYS) {
+  for (const key of [...REQUIRED_ENV_KEYS, ...OPTIONAL_ENV_KEYS]) {
     const value = bindings[key];
     if (typeof value === 'string' && !process.env[key]) {
       process.env[key] = value;

@@ -1,6 +1,8 @@
 import type { Handler } from 'hono';
 import { getCheckoutIntentBySession } from '@recetario/db';
 import {
+  isStripeNetworkOrConfigError,
+  isStripeOffline,
   retrieveCheckoutSession,
   retrieveSubscription,
   subscriptionIngestion,
@@ -13,6 +15,13 @@ export function syncCheckoutSessionHandler(): Handler<{ Variables: AuthVariables
   return async (c) => {
     const user = await getAuthUser(c);
     let body: { sessionId?: string };
+    if (isStripeOffline(c.env as Record<string, unknown>)) {
+      throw new ApiError(
+        'DOMAIN_ERROR',
+        'La sincronización con Stripe no está disponible sin conexión.'
+      );
+    }
+
     try {
       body = await c.req.json();
     } catch {
@@ -22,6 +31,13 @@ export function syncCheckoutSessionHandler(): Handler<{ Variables: AuthVariables
     const { sessionId } = body;
     if (!sessionId || typeof sessionId !== 'string') {
       throw new ApiError('VALIDATION_ERROR', 'Missing sessionId');
+    }
+
+    if (isStripeOffline(c.env as Record<string, unknown>)) {
+      throw new ApiError(
+        'DOMAIN_ERROR',
+        'La sincronización con Stripe no está disponible sin conexión.'
+      );
     }
 
     try {
@@ -64,6 +80,12 @@ export function syncCheckoutSessionHandler(): Handler<{ Variables: AuthVariables
       return c.json({ ok: true });
     } catch (err) {
       if (err instanceof ApiError) throw err;
+      if (isStripeNetworkOrConfigError(err)) {
+        throw new ApiError(
+          'DOMAIN_ERROR',
+          'No se pudo conectar con Stripe para sincronizar la suscripción.'
+        );
+      }
       console.error('[syncCheckoutSession] error:', err);
       throw new ApiError('INTERNAL', 'No se pudo sincronizar la suscripción.');
     }

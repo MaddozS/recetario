@@ -3,6 +3,7 @@ import { getSubscriptionByUserId, getSubscriptionPlanByStripePriceId } from '@re
 import type { SubscriptionGetPayload } from '@recetario/db/prisma/generated/models';
 import { userSubscriptionInfoSchema, type UserSubscriptionInfo } from '@recetario/types';
 import { retrieveSubscription, stripe } from './stripe-api';
+import { isStripeOffline } from './offline';
 import { subscriptionIngestion } from './subscription-ingestion';
 import type { StripeSubscriptionSnapshot, SnapshotIngestResult } from './subscription-ingestion';
 
@@ -52,11 +53,13 @@ export interface ReconcileDeps {
     context: { authority: 'authenticated-user'; userId: string }
   ) => Promise<SnapshotIngestResult>;
   log?: (message: string, error: unknown) => void;
+  isOffline?: () => boolean;
 }
 
 export function reconcileSubscriptionWith(deps: ReconcileDeps) {
   const { db, stripe } = deps;
   const log = deps.log ?? ((message, error) => console.error(message, error));
+  const isOffline = deps.isOffline ?? (() => false);
 
   return async function reconcileSubscription(
     userId: string
@@ -71,7 +74,9 @@ export function reconcileSubscriptionWith(deps: ReconcileDeps) {
 
     let liveSub: Stripe.Subscription | null = null;
     const stripeSubscriptionId = dbSub.stripeSubscriptionId;
-    if (stripeSubscriptionId) {
+    const skipLiveReconcile =
+      isOffline() || !stripeSubscriptionId || stripeSubscriptionId.startsWith('local_');
+    if (stripeSubscriptionId && !skipLiveReconcile) {
       try {
         liveSub = await stripe.retrieveSubscription(stripeSubscriptionId);
       } catch (error) {
@@ -276,6 +281,7 @@ export const reconcileSubscription = reconcileSubscriptionWith({
       metadata,
       context,
     }),
+  isOffline: () => isStripeOffline(),
 });
 
 export const getSubscriptionInfo = getSubscriptionInfoWith({

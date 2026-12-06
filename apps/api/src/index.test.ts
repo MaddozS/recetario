@@ -76,6 +76,8 @@ vi.mock('@recetario/stripe/server', () => ({
   createPortalSession: mocks.createPortalSession,
   retrieveSubscription: mocks.retrieveSubscription,
   verifyWebhookSignature: mocks.verifyWebhookSignature,
+  isStripeOffline: () => false,
+  isStripeNetworkOrConfigError: () => false,
   subscriptionIngestion: {
     processStripeEvent: mocks.processStripeEvent,
     createTrustedCheckoutSession: mocks.createTrustedCheckoutSession,

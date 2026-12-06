@@ -14,9 +14,15 @@ vi.mock('@recetario/db', () => ({
   getStripeCustomerId: mockGetStripeCustomerId,
 }));
 
-vi.mock('@recetario/stripe/server', () => ({
-  createPortalSession: mockCreatePortalSession,
-}));
+vi.mock('@recetario/stripe/server', async () => {
+  const { isStripeOffline, isStripeNetworkOrConfigError } =
+    await import('../../../../packages/stripe/src/offline');
+  return {
+    createPortalSession: mockCreatePortalSession,
+    isStripeOffline,
+    isStripeNetworkOrConfigError,
+  };
+});
 
 const { stripePortalHandler } = await import('./portal');
 
@@ -68,5 +74,20 @@ describe('stripePortalHandler', () => {
       'cus_test789',
       'http://localhost/settings?tab=billing'
     );
+  });
+
+  it('returns 409 with a clear message when STRIPE_OFFLINE is enabled', async () => {
+    const res = await buildApp().request(
+      '/api/stripe/portal',
+      { method: 'POST' },
+      { STRIPE_OFFLINE: 'true' }
+    );
+
+    expect(res.status).toBe(409);
+    const data = (await res.json()) as { error: { code: string; message: string } };
+    expect(data.error.code).toBe('DOMAIN_ERROR');
+    expect(data.error.message).toMatch(/sin conexión/i);
+    expect(mockGetStripeCustomerId).not.toHaveBeenCalled();
+    expect(mockCreatePortalSession).not.toHaveBeenCalled();
   });
 });

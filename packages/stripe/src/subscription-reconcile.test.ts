@@ -139,6 +139,25 @@ describe('reconcileSubscriptionWith', () => {
     expect(stripe.retrieveSubscription).not.toHaveBeenCalled();
   });
 
+  it('skips live Stripe calls when offline mode is enabled', async () => {
+    const { db, stripe, ingestSnapshot, log } = makeDeps();
+    const reconcile = reconcileSubscriptionWith({
+      db,
+      stripe,
+      ingestSnapshot,
+      log,
+      isOffline: () => true,
+    });
+    db.getSubscriptionByUserId.mockResolvedValue(makeSub({ stripeSubscriptionId: 'sub_live_123' }));
+
+    const result = await reconcile('user-1');
+
+    expect(result?.tier).toBe('pro');
+    expect(result?.status).toBe('active');
+    expect(stripe.retrieveSubscription).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it('detects status drift and delegates ingestion with the live snapshot', async () => {
     const { db, stripe, ingestSnapshot, log } = makeDeps();
     const reconcile = reconcileSubscriptionWith({ db, stripe, ingestSnapshot, log });

@@ -4,7 +4,13 @@ import {
   getStripeCustomerId,
   getSubscriptionByUserId,
 } from '@recetario/db';
-import { createCustomer, isUpgrade, subscriptionIngestion } from '@recetario/stripe/server';
+import {
+  createCustomer,
+  isStripeNetworkOrConfigError,
+  isStripeOffline,
+  isUpgrade,
+  subscriptionIngestion,
+} from '@recetario/stripe/server';
 import type { AuthVariables } from '../middleware/auth';
 import { ApiError } from '../errors';
 import { getAppOrigin, safeRedirectUrl } from '../url-utils';
@@ -25,6 +31,13 @@ export function stripeCheckoutHandler(): Handler<{ Variables: AuthVariables }> {
 
     const plan = await getSubscriptionPlanByStripePriceId(priceId);
     if (!plan) throw new ApiError('VALIDATION_ERROR', 'Invalid price ID');
+
+    if (isStripeOffline(c.env as Record<string, unknown>)) {
+      throw new ApiError(
+        'DOMAIN_ERROR',
+        'El proceso de pago con Stripe no está disponible sin conexión. Usa una de las cuentas de prueba para revisar cada plan.'
+      );
+    }
 
     const appOrigin = getAppOrigin(c);
     const userId = user.id;
@@ -83,8 +96,20 @@ export function stripeCheckoutHandler(): Handler<{ Variables: AuthVariables }> {
     }
 
     const existingCustomerId = await getStripeCustomerId(userId);
-    const customerId =
-      existingCustomerId ?? (await createCustomer({ email: user.email ?? undefined, userId })).id;
+    let customerId = existingCustomerId;
+    if (!customerId) {
+      try {
+        customerId = (await createCustomer({ email: user.email ?? undefined, userId })).id;
+      } catch (err) {
+        if (isStripeNetworkOrConfigError(err)) {
+          throw new ApiError(
+            'DOMAIN_ERROR',
+            'No se pudo conectar con Stripe. El proceso de pago no está disponible sin conexión.'
+          );
+        }
+        throw err;
+      }
+    }
 
     const priorSub = await getSubscriptionByUserId(userId);
     const trialPeriodDays = priorSub ? undefined : 14;

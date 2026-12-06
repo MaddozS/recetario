@@ -290,4 +290,30 @@ describe('stripeCheckoutHandler', () => {
       })
     );
   });
+
+  it('returns 409 without calling Stripe when STRIPE_OFFLINE is enabled', async () => {
+    mockGetSubscriptionPlanByStripePriceId.mockResolvedValueOnce({
+      id: 'pro_monthly',
+      tier: 'pro',
+      billingInterval: 'monthly',
+      stripePriceId: 'price_pro_monthly',
+    });
+
+    const res = await buildApp().request(
+      '/api/stripe/checkout',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priceId: 'price_pro_monthly' }),
+      },
+      { STRIPE_OFFLINE: 'true' }
+    );
+
+    expect(res.status).toBe(409);
+    const data = (await res.json()) as { error: { code: string; message: string } };
+    expect(data.error.code).toBe('DOMAIN_ERROR');
+    expect(data.error.message).toMatch(/sin conexión/i);
+    expect(mockCreateCustomer).not.toHaveBeenCalled();
+    expect(mockCreateTrustedCheckoutSession).not.toHaveBeenCalled();
+  });
 });
