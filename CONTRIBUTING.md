@@ -6,8 +6,8 @@
 
 ## 1. Requisitos del Entorno
 
-- **Node.js**: `>= 22.23.1`
-- **pnpm**: `11.1.2` (bloqueado por `packageManager`)
+- **Node.js**: `>= 22.21.0`
+- **pnpm**: `>= 10.34.0` (compatible con `10.34` y `11.x`)
 - **Docker** o una instancia de PostgreSQL accesible (Neon / local)
 
 ---
