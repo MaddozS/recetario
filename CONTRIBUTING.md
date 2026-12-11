@@ -35,14 +35,15 @@
 
    Ajusta `DATABASE_URL` y las claves necesarias en `.env`.
 
-4. Aplica las migraciones de base de datos y corre los datos semilla de ejemplo:
+4. Aplica las migraciones de base de datos y siembra los datos iniciales de prueba:
 
    ```bash
-   pnpm exec prisma migrate dev
-   pnpm exec tsx packages/db/prisma/seed.ts
+   pnpm --filter @recetario/db generate
+   pnpm db:setup:local
    ```
 
 5. Inicia el entorno de desarrollo:
+
    ```bash
    pnpm dev
    ```
@@ -59,7 +60,6 @@ Para mantener la calidad y consistencia del monorepo:
 - **Cliente delgado**: `apps/web` (Nuxt 4) **nunca** importa `@recetario/db` ni `prisma` directamente. Toda comunicación de datos ocurre a través de los endpoints de `apps/api` (Hono).
 - **Persistencia pura**: `packages/db` solo expone métodos CRUD puros y siempre aplica el filtrado por `ownerId`.
 - **Tokens y estilos**: Usa siempre tokens semánticos de Tailwind (`bg-card`, `text-foreground`, `border-border`, `accent-*`). Evita colores fijos o estilos inline.
-- **Componentes**: Revisa las convenciones en [`DESIGN.md`](./DESIGN.md) y [`AGENTS.md`](./AGENTS.md).
 
 ---
 
